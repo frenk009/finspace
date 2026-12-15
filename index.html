@@ -91,6 +91,7 @@ section label{display:block;padding:10px 0;cursor:pointer}
 section input[type=number],textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #aebdd6;border-radius:10px}
 textarea{min-height:100px}output{display:block;color:#a52d25}select{max-width:100%}.events{max-height:350px;overflow:auto}
 .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:20px}.flow span{background:#e8efff;padding:10px;border-radius:12px}
+section input[type=radio]{width:18px;height:18px;vertical-align:middle}section label:has(input:checked){color:#1643b5;font-weight:600}article{min-width:0}.events{overflow-wrap:anywhere}button{max-width:100%} @media(max-width:600px){.grid{gap:12px}section label{min-height:44px}.row b{max-width:100%}td,th{overflow-wrap:anywhere}}
 </style>
 <body class="signedOut">
 <div id="entry"><div><strong>FinSpace 4.0</strong><h1>Финансовый университет</h1><p>Факультет информационных технологий и анализа больших данных</p>Москва, 4-й Вешняковский проезд, д. 4, корп. 1<p>м. «Рязанский проспект»</p></div>
@@ -110,7 +111,7 @@ textarea{min-height:100px}output{display:block;color:#a52d25}select{max-width:10
 <main><header><button class="soft" id="back" onclick="history.back()">← Назад</button><small>Финансовый университет　 /　 ИТиАБД</small>
 <div class="account"><button onclick="show(5)" id="balance"></button>
 <div class="user"></div><button class="soft" onclick="signOut()">Выйти</button></div></header>
-<section></section><footer>Учебный прототип · Данные профиля, кейсы и прогнозы смоделированы. Перезагрузка сбрасывает прогресс.</footer></main>
+<section></section><footer>Учебный прототип · Данные профиля, кейсы и прогнозы смоделированы. Прогресс хранится в браузере.</footer></main>
 <dialog><h2>Начать демонстрацию заново?</h2>Прогресс всех аккаунтов и операции будут очищены.<form method="dialog"><button onclick="resetDemo()">Сбросить</button><button class="soft">Отмена</button></form></dialog>
 <script>
 const names=['Обзор','Цифровой двойник','Микрокурс','Проект банка','Кабинет партнёра','FinCoin','Кампус','Аналитика вуза','Наука и прогноз','Этика ИИ','О проекте']
@@ -166,6 +167,37 @@ function navigation(index){
  return groups.map(([label,links])=>'<span class="label">'+label+'</span>'+
  links.map(n=>`<button ${index===n?'class="active" aria-current="page"':''} onclick="show(${n})">${icon(n)}${names[n]}</button>`).join('')).join('')
 }
+ const tasks=['Освойте разбор событий и поиск повторов.','Изучите контроль целостности записей.','Проверьте ограничения уникальности в таблицах.','Сверьте итоговую сумму и обоснуйте каждое исключение.']
+function mentor(){
+ const attempt=result()
+ const feedback=attempt?.mistakes.map(n=>'<li>'+test()[n].split('|')[0]+'</li>').join('')
+ let advice='Начните с диагностики по теме «'+test()[0]+'». Для допуска нужно четыре правильных ответа из пяти.'
+ let action=go('Пройти тест',2)
+ if(accepted){
+  advice='Банк подтвердил работу. '+tasks[career]
+  action=go('Мой профиль',1)
+ }else if(submitted){
+  advice='Решение на проверке. После подтверждения в истории появится награда за проект.'
+  action=go('История операций',5)
+ }else if(passed()){
+  advice='Лучший результат — '+attempt.score+'/5. '+(published?'Сравните идентификаторы платежей и учтите возврат со знаком минус.':'Допуск получен. Пока банк готовит проект, выберите карьерную цель.')
+  action=published?go('Открыть задачу',3):go('Выбрать цель',1)
+ }else if(attempt){
+  advice='До допуска осталось набрать ещё '+(4-attempt.score)+' из 5. Повторите темы последней попытки.'
+  action=go('Повторить тест',2)
+ }
+ return card('Финн · персональная рекомендация','<p>'+advice+'</p>'+(feedback?'<strong style="font-size:17px">Разбор ошибок</strong><ul>'+feedback+'</ul>':'')+action+fold('Почему такая рекомендация?','В прототипе действуют правила. Финн учитывает курс, лучшую и последнюю попытки, состояние проекта и карьерную цель.'))
+}
+function pipeline(){
+ const count=fn=>students.filter(id=>fn(data[id])).length
+ const ready=count(p=>p.trained)
+ const sent=count(p=>p.submitted)
+ const done=count(p=>p.accepted)
+ const stageBar=(name,total)=>bar(name+' · '+total+' из '+students.length,Math.round(100*total/students.length))
+ return card('Участие в проекте',stageBar('Сдали хотя бы один тест',ready)+stageBar('Отправили решение',sent)+stageBar('Банк принял работу',done)+
+ line('Доля принятых среди отправленных',sent?Math.round(100*done/sent)+'%':'Пока нет решений')+
+ '<small>Девять учебных профилей в этом браузере. Для первой диаграммы учитывается зачёт на любом курсе.</small><p>'+(!published?'Следующий шаг банка — опубликовать задачу.':sent>done?'Ожидают проверки банка — '+(sent-done)+'.':ready>sent?'Можно напомнить о практике студентам, которые сдали тест.':'Все полученные работы проверены.')+'</p>')
+}
 function home(){
  const status=stage()
  const guidance=[
@@ -182,7 +214,7 @@ function home(){
  ${next()}<div class="track">${segments}</div></div>`
  const schedule=agenda()
  return hero+grid(card('Мои навыки','<p>Результаты по пройденным темам</p>'+skills()+go('Как рассчитаны баллы',1)),schedule)+
- card('Финн · ИИ-наставник',fold('Как выбирается задание?',level()+' курс · '+test()[0]+'. '+(passed()?'Допуск получен.':'Нужно набрать 4 из 5. Повторите тему и попробуйте снова.'))+fold('Почему именно этот тест?','Система использует курс выбранной группы. Это учебные вопросы команды, а не официальная аттестация.'))
+ mentor()
 }
 function draw(){
  const canvas=document.querySelector('canvas')
@@ -242,7 +274,7 @@ function escapeText(value){
 const tests=[
  ['Основы Python и логика','Какое значение даст 7 // 2?|3.5|3|4|1','Что вернёт len([2, 2, 5])?|3|2|5|0','Как выбрать только положительные суммы?|x >= 0|x < 0|x > 0|2','Чему равна сумма чисел списка [4, 1, 4]?|5|9|8|1','Что делает set([1, 1, 2])?|Оставляет уникальные значения|Сортирует по убыванию|Складывает числа|0'],
  ['Структуры данных','Где хранить пары «номер операции — сумма»?|Строка|Словарь|Целое число|1','Как быстро проверять, встречался ли номер ранее?|Множество|Повторная сортировка|Сравнение сумм|0','Сколько уникальных пар в [(1,2),(2,1),(1,2)]?|3|1|2|2','Что выдаст очередь FIFO после добавления A, затем B и одного извлечения?|B|A|Оба|1','Какова сложность одного прохода по n записям?|O(n²)|O(1)|O(n)|2'],
- ['Реляционные базы данных','Как убрать повторяющиеся строки результата?|DISTINCT|ORDER BY|COUNT|0','Как фильтровать после группировки?|WHERE|HAVING|LIMIT|1','Какая операция сохраняет все строки левой таблицы?|INNER JOIN|CROSS JOIN|LEFT JOIN|2','Что считает COUNT(amount)?|Все строки|Непустые по NULL суммы|Уникальные суммы|1','Как найти повторные id после GROUP BY id?|HAVING COUNT(*) > 1|WHERE COUNT(*) > 1|LIMIT 2|0'],
+ ['Реляционные базы данных','Как убрать повторяющиеся строки результата?|DISTINCT|ORDER BY|COUNT|0','Как фильтровать после группировки?|WHERE|HAVING|LIMIT|1','Какая операция сохраняет все строки левой таблицы?|INNER JOIN|CROSS JOIN|LEFT JOIN|2','Что считает COUNT(amount)?|Все строки|Суммы со значением, отличным от NULL|Уникальные суммы|1','Как найти повторные id после GROUP BY id?|HAVING COUNT(*) > 1|WHERE COUNT(*) > 1|LIMIT 2|0'],
  ['Контроль качества данных','Два события с одним id, но разной суммой. Что делать?|Сложить|Отправить конфликт на проверку|Удалить оба|1','Что означает идемпотентность загрузки?|Повтор даёт тот же результат|Записи сортируются|Суммы округляются|0','Из 200 строк 8 лишних. Какова доля лишних?|8%|2%|4%|2','Как проверить обработку опоздавшего события?|Сортировать только по сумме|Сравнить время события и поступления|Игнорировать дату|1','Какая проверка подтвердит сохранность данных при очистке?|Размер окна|Цвет графика|Сверка итогов с эталоном|2'],
  ['Аудит моделей','Как отделить будущее от прошлого при проверке прогноза?|Выборка по времени|Сортировка по сумме|Обучение на всех датах|0','Из 20 предупреждений 15 верны. Precision?|25%|75%|15%|1','Выявлено 15 из 30 случаев. Recall?|15%|75%|50%|2','Доля редкого класса 1%. Модель всегда выбирает частый. Accuracy?|1%|99%|50%|1','Как проверить изменение распределения данных?|Сравнить периоды|Увеличить шрифт|Удалить даты|0']
 ]
@@ -312,7 +344,7 @@ function skills(){
 }
 function profile(){
  const paths=['Аналитик безопасности (SOC)','Инженер по защите информации','Специалист по защите баз данных','Аудитор информационной безопасности']
- const tasks=['Освойте разбор событий и поиск повторов.','Изучите контроль целостности записей.','Проверьте ограничения уникальности в таблицах.','Сверьте итоговую сумму и обоснуйте каждое исключение.']
+
  return grid(card('Цифровой двойник','<p>В профиле хранятся лучшие результаты ваших тестов. Каждый верный ответ даёт 20% по теме. Практика засчитывается отдельно после проверки банком.</p>'+skills()+go('Тест · '+level()+' курс',2)),
  card('Карьерная цель · ИБ','<select aria-label="Профессия" onchange="career=this.selectedIndex;show(1)">'+paths.map((name,i)=>'<option '+(career===i?'selected':'')+'>'+name+'</option>').join('')+'</select><p>'+tasks[career]+'</p>'+go('Выбрать курс и группу',0)))
 }
@@ -360,7 +392,7 @@ function campus(){
  card('ИТиАБД',address+'<p>Метро «Рязанский проспект»</p><a target="_blank" href="https://www.fa.ru/sveden/struct/">Адрес факультета</a>')+
  card('Загрузка · пример данных датчиков',bar('Библиотека',75)+bar('Коворкинг',40)+'Доля занятых мест. Данные и бронирование действуют только в прототипе.')
 }
-const task='Проверка операций банка. Найдите лишнюю запись, посчитайте сумму после очистки и объясните правило проверки.'
+const task='Проверка операций учебного банка. Найдите лишнюю запись, посчитайте сумму после очистки и объясните правило проверки.'
 function solve(form){
  const values=new FormData(form)
  const mistakes=[]
@@ -543,7 +575,7 @@ function analytics(){
  fold('Административный барьер','Долгое согласование данных задерживает вуз и банк. Партнёр публикует задание по шаблону с учебной выборкой.')+
  fold('Информационный барьер','Первокурсник не знает о проектах. Финн показывает подходящее задание в профиле.')+
  fold('Культурный барьер','Банк сомневается в опыте новичка. Небольшая проверяемая задача позволяет показать навык.'))+
- card('Потоки данных', '<div class="flow">'+['Задача банка','Курс и профиль','Тест 4/5','Решение','Проверка банком','Профиль и FinCoin'].map(item=>'<span>'+item+'</span>').join(' → ')+'</div>'+line('Опубликовано задач',+published)+line('Отправлено решений',students.filter(id=>data[id].submitted).length)+line('Принято работ',students.filter(id=>data[id].accepted).length)+go('Прогноз спроса',8))
+ pipeline()+card('Потоки данных', '<div class="flow">'+['Задача банка','Курс и профиль','Тест 4/5','Решение','Проверка банком','Профиль и FinCoin'].map(item=>'<span>'+item+'</span>').join(' → ')+'</div>'+line('Опубликовано задач',+published)+line('Отправлено решений',students.filter(id=>data[id].submitted).length)+line('Принято работ',students.filter(id=>data[id].accepted).length)+go('Прогноз спроса',8))
 }
 function science(){
  return card('Спрос на навыки · сценарий', 'Группируем вакансии и запросы партнёров по навыкам, удаляем дубли и сравниваем по годам. Для примера возьмём 100 запросов на SQL и рост 10% в год.<p>'+
