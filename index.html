@@ -92,6 +92,11 @@ section input[type=number],textarea{display:block;width:100%;font:inherit;paddin
 textarea{min-height:100px}output{display:block;color:#a52d25}select{max-width:100%}.events{max-height:350px;overflow:auto}
 .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:20px}.flow span{background:#e8efff;padding:10px;border-radius:12px}
 section input[type=radio]{width:18px;height:18px;vertical-align:middle}section label:has(input:checked){color:#1643b5;font-weight:600}article{min-width:0}.events{overflow-wrap:anywhere}button{max-width:100%} @media(max-width:600px){.grid{gap:12px}section label{min-height:44px}.row b{max-width:100%}td,th{overflow-wrap:anywhere}}
+.quizState{display:block;width:fit-content;max-width:100%;margin:4px 0 16px;padding:8px 14px;border-radius:12px;background:#eaf0ff;color:#2146aa;font-size:15px;font-weight:650}
+.quizState.pass{background:#d9f7e9;color:#075b40}
+.quizState.retry{background:#fff1cf;color:#814800}
+.quizRetry{margin-top:16px}
+.quizRetry summary{color:#204bc4;padding:10px 0}
 </style>
 <body class="signedOut">
 <div id="entry"><div><strong>FinSpace 4.0</strong><h1>Финансовый университет</h1><p>Факультет информационных технологий и анализа больших данных</p>Москва, 4-й Вешняковский проезд, д. 4, корп. 1<p>м. «Рязанский проспект»</p></div>
@@ -213,7 +218,7 @@ function home(){
  <h2>Проверка операций</h2><p>${guidance[status]}</p>
  ${next()}<div class="track">${segments}</div></div>`
  const schedule=agenda()
- return hero+grid(card('Мои навыки','<p>Результаты по пройденным темам</p>'+skills()+go('Как рассчитаны баллы',1)),schedule)+
+ return hero+grid(card('Мои навыки',quizStatus()+skills()+go('Как рассчитаны баллы',1)),schedule)+
  mentor()
 }
 function draw(){
@@ -364,6 +369,16 @@ function grade(form){
  if(best===5)record.perfect=true
  show(2)
 }
+function quizStatus(){
+ const r=result()
+ let label='Тест ещё не пройден'
+ let state=''
+ if(r){
+  state=passed()?'pass':'retry'
+  label=(passed()?'✓ Тест сдан':'Нужна пересдача')+' · лучший результат '+r.score+'/5'
+ }
+ return '<div class="quizState '+state+'" role="status">'+level()+' курс · '+label+'</div>'
+}
 function course(){
  const r=result()
  const feedback=r?'<p role="status">Последняя попытка — '+r.last+'/5. Лучший результат — '+r.score+'/5. '+(r.mistakes.length?'Повторите вопросы '+r.mistakes.join(', ')+'.':'Все ответы верны.')+'</p>':''
@@ -371,8 +386,11 @@ function course(){
   const [title,...choices]=row.split('|')
   return '<fieldset><legend>'+(i+1)+'. '+title+'</legend>'+choices.slice(0,3).map((choice,n)=>'<label><input required type="radio" name="q'+i+'" value="'+n+'"> '+escapeText(choice)+'</label>').join('')+'</fieldset>'
  }).join('')
- return card(level()+' курс · '+test()[0],go('Изменить курс',0)+'<p>Для допуска к практике нужно 4 из 5. Первый зачёт приносит 20 FC один раз за весь профиль.</p>'+feedback+(passed()?next():'')+
- '<form onsubmit="event.preventDefault();grade(this)">'+questions+'<button>Проверить ответы</button></form>')
+ const form='<form onsubmit="event.preventDefault();grade(this)">'+questions+'<button>Проверить ответы</button></form>'
+ const reward=trained?'20 FC за первый зачёт уже начислены.':'За первый зачёт в профиле вы получите 20 FC.'
+ const bonus=record.perfect?'Бонус за 5/5 уже получен.':'За первые 5/5 можно получить ещё 15 FC.'
+ const practice=passed()?next()+'<details class="quizRetry"><summary>Пройти ещё раз</summary><p>Лучший результат и допуск сохранятся.</p>'+form+'</details>':form
+ return card(level()+' курс · '+test()[0],quizStatus()+feedback+go('Изменить курс',0)+'<p>Для допуска нужно 4 из 5. '+reward+' '+bonus+'</p>'+practice)
 }
 function taken(slot){
  return students.some(id=>id!==current&&data[id].booked===slot)
